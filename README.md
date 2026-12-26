@@ -1,4 +1,4 @@
-# [![Straddle — One cell. Separate worlds.](.github/assets/straddle-banner.svg)](https://virtualplain.cc/straddle/)
+# [![Straddle — One cell. Separate machines.](.github/assets/straddle-banner.svg)](https://virtualplain.cc/straddle/)
 
 Straddle runs your coding agent in an isolated Linux microVM on your Mac. You review its commits before merging. This repository holds the downloads.
 
