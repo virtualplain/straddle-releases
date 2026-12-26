@@ -4,16 +4,28 @@ Straddle runs your coding agent in an isolated Linux microVM on your Mac. You re
 
 By [Virtual Plain](https://github.com/virtualplain) · In development · Works with Claude Code today
 
-> [!NOTE]
-> The first public release isn’t out yet. Watch this repository for releases to hear about it: choose **Watch**, then **Custom**, then **Releases**.
+## Install
 
-## Requirements
+You’ll need [Homebrew](https://brew.sh/) on a Mac with Apple silicon and macOS 15 or later. There is no Intel or Linux build.
 
-You’ll need a Mac with Apple silicon and macOS 15 or later. There is no Intel or Linux build.
+```sh
+brew install virtualplain/tap/straddle
+```
+
+Then open a Git project:
+
+```sh
+cd ~/code/shop
+straddle go
+```
+
+**Claude runs commands without asking by default.** Check [what you grant it](https://virtualplain.cc/straddle/docs/) before you start.
+
+To update, stop your microVMs, then run `straddle daemon stop` and `brew upgrade straddle`.
 
 ## What a release contains
 
-Each version will appear on the [releases page](https://github.com/virtualplain/straddle-releases/releases) with these files.
+Each version on the [releases page](https://github.com/virtualplain/straddle-releases/releases) has these files.
 
 | File | Contents |
 | --- | --- |
