@@ -118,23 +118,43 @@ download() {
 	[ "${actual%% *}" = "$expected" ] || fail 'the download is damaged: its SHA-256 is wrong. Nothing changed.'
 }
 
-install_files() {
-	# An upgrade must not change the programs of a daemon that runs. The command refuses while microVMs run.
-	if [ -x "$DIRECTORY/straddle" ]; then
-		"$DIRECTORY/straddle" daemon stop || fail 'the daemon of the old version still runs. Stop your microVMs, and run this again. Nothing changed.'
+# restore_old puts the old version back if an upgrade stopped between its two moves.
+restore_old() {
+	if [ ! -e "$DIRECTORY" ] && [ -f "$DIRECTORY.old/straddled" ]; then
+		as_root mv "$DIRECTORY.old" "$DIRECTORY" || fail "cannot put the old version back. Run: sudo mv $DIRECTORY.old $DIRECTORY"
+		say 'The old version of Straddle is back.' >&2
 	fi
+}
+
+# clean_up runs at each end of the script. A second Ctrl+C does not stop it.
+clean_up() {
+	trap '' HUP INT TERM
+	restore_old
+	rm -rf "$work"
+	if [ -e "$DIRECTORY.new" ]; then as_root rm -rf "$DIRECTORY.new"; fi
+}
+
+install_files() {
 	[ "$(id -u)" -eq 0 ] || say "Installing in $DIRECTORY with sudo"
-	# Unpack beside the old version, so a failure leaves the old one in place.
+	# An earlier run that was killed can leave the only copy in .old.
+	restore_old
+	# Unpack and test the new version beside the old one, while the old daemon still runs.
 	as_root rm -rf "$DIRECTORY.new" "$DIRECTORY.old"
 	as_root mkdir -p "$DIRECTORY.new" "${LINK%/*}"
 	as_root tar -xzf "$work/package.tar.gz" -C "$DIRECTORY.new" --strip-components 1 --no-same-owner
 	as_root chown -R 0:0 "$DIRECTORY.new"
 	as_root chmod -R u+w,go-w,a+rX "$DIRECTORY.new"
 	if [ ! -x "$DIRECTORY.new/straddle" ] || [ ! -x "$DIRECTORY.new/straddled" ]; then fail 'the package is not complete. Nothing changed.'; fi
+	"$DIRECTORY.new/straddle" --help >/dev/null || fail 'the new version does not run on this computer. Nothing changed.'
+	# An upgrade must not change the programs of a daemon that runs. The command refuses while microVMs run.
+	if [ -x "$DIRECTORY/straddle" ]; then
+		"$DIRECTORY/straddle" daemon stop || fail 'the daemon of the old version still runs. Stop your microVMs, and run this again. Nothing changed.'
+	fi
+	# If this stops before the second move, clean_up puts the old version back.
 	if [ -e "$DIRECTORY" ]; then as_root mv "$DIRECTORY" "$DIRECTORY.old"; fi
 	as_root mv "$DIRECTORY.new" "$DIRECTORY"
-	as_root rm -rf "$DIRECTORY.old"
 	as_root ln -sfn "$DIRECTORY/straddle" "$LINK"
+	as_root rm -rf "$DIRECTORY.old"
 }
 
 todo() {
@@ -176,7 +196,7 @@ main() {
 	check_other_install
 	find_tag
 	work=$(mktemp -d)
-	trap 'rm -rf "$work"' EXIT
+	trap clean_up EXIT
 	trap 'exit 1' HUP INT TERM
 	download
 	install_files
