@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install or upgrade Straddle from its GitHub releases, without Homebrew.
+# Install or upgrade Straddle without Homebrew.
 #
 # Examples:
 #   curl -fsSL https://virtualplain.cc/straddle/install.sh | sh
@@ -14,9 +14,9 @@
 # It does not change ~/.straddle, which holds your microVMs and settings.
 set -eu
 
-REPOSITORY=https://github.com/virtualplain/straddle-releases
-API=https://api.github.com/repos/virtualplain/straddle-releases
-SCRIPT=https://virtualplain.cc/straddle/install.sh
+# The website holds the version of each track, and sends each download to the place that stores it.
+SITE=https://virtualplain.cc/straddle
+SCRIPT=$SITE/install.sh
 # The path must stay the same at each upgrade: the AppArmor profile of Ubuntu names it.
 DIRECTORY=/opt/straddle
 LINK=/usr/local/bin/straddle
@@ -66,16 +66,12 @@ find_platform() {
 	esac
 }
 
-# find_tag sets tag. The releases with other names, such as sources-*, are not versions of Straddle.
+# find_tag sets tag, from the user or from the file of the track on the website.
 find_tag() {
 	if [ -n "$wanted" ]; then
 		tag=v${wanted#v}
-	elif [ "$track" = stable ]; then
-		url=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$REPOSITORY/releases/latest") || fail 'cannot reach GitHub.'
-		tag=${url##*/}
 	else
-		releases=$(curl -fsSL "$API/releases?per_page=50") || fail 'cannot read the list of releases from GitHub.'
-		tag=$(printf '%s\n' "$releases" | sed -nE 's/.*"tag_name": *"(v[^"]*)".*/\1/p' | head -n 1)
+		tag=$(curl -fsSL --retry 3 "$SITE/releases/$track.txt") || fail "cannot read the $track version from $SITE."
 	fi
 	printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || fail "this is not a version of Straddle: $tag"
 }
@@ -103,8 +99,8 @@ To use this script instead, stop your microVMs, and run: straddle daemon stop &&
 
 download() {
 	name=straddle-$tag-$platform
-	from=$REPOSITORY/releases/download/$tag
-	curl -fsSL --retry 3 -o "$work/SHA256SUMS" "$from/SHA256SUMS" || fail "cannot download $tag. Is it on $REPOSITORY/releases?"
+	from=$SITE/download/$tag
+	curl -fsSL --retry 3 -o "$work/SHA256SUMS" "$from/SHA256SUMS" || fail "cannot download $tag. Is it on $SITE/docs/releases/?"
 	expected=$(awk -v file="$name.tar.gz" '$2 == file { print $1 }' "$work/SHA256SUMS")
 	if [ -z "$expected" ]; then
 		if [ -n "$wanted" ] || [ "$track" != stable ]; then fail "$tag has no package for $platform."; fi
