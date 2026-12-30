@@ -52,15 +52,15 @@ find_platform() {
 		;;
 	Linux)
 		case $machine in
-		aarch64 | arm64) ;;
-		*) fail "Straddle for Linux needs an arm64 processor. This is $machine, and there is no build for it." ;;
+		aarch64 | arm64) platform=linux-arm64 ;;
+		x86_64 | amd64) platform=linux-amd64 ;;
+		*) fail "Straddle for Linux needs an arm64 or x86_64 processor. This is $machine, and there is no build for it." ;;
 		esac
 		version=$(uname -r)
 		if older "$version" 6.1; then fail "Straddle needs Linux 6.1 or later. This is Linux $version."; fi
 		glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{ print $2 }') || glibc=
 		[ -n "$glibc" ] || fail 'Straddle needs glibc. This system has another C library, such as musl.'
 		if older "$glibc" 2.34; then fail "Straddle needs glibc 2.34 or later. This is glibc $glibc."; fi
-		platform=linux-arm64
 		;;
 	*) fail "Straddle runs on macOS and Linux. This is $(uname -s)." ;;
 	esac
@@ -201,7 +201,7 @@ main() {
 	download
 	install_files
 	todos=
-	[ "$platform" != linux-arm64 ] || prepare_linux
+	[ "$platform" = macos-arm64 ] || prepare_linux
 	case :$PATH: in
 	*":${LINK%/*}:"*) ;;
 	*) todo "Add ${LINK%/*} to your PATH." ;;
